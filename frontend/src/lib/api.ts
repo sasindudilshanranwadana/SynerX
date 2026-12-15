@@ -17,7 +17,9 @@ import { Video, TrackingResultInsert, VehicleCountInsert, Job, JobsResponse } fr
 import { uploadVideoToR2, generateJobId, UploadProgress, R2UploadResult } from './r2Upload';
 import { wsClient, JobMessage } from './websocketClient';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import { autoTable } from 'jspdf-autotable';
+import { S3Client } from '@aws-sdk/client-s3';
+import { Upload } from '@aws-sdk/lib-storage';
 import { format, parseISO } from 'date-fns';
 import { Chart, registerables } from 'chart.js';
 import Papa from 'papaparse';
@@ -420,12 +422,6 @@ export const uploadVideoToR2Direct = async (
   onProgress?: (progress: number) => void
 ): Promise<{ success: boolean; url?: string; error?: string }> => {
   try {
-    // Import AWS SDK dynamically to avoid issues
-    const AWS = (window as any).AWS;
-    if (!AWS) {
-      throw new Error('AWS SDK not loaded');
-    }
-
     // R2 configuration - use environment variables only
     const R2_ACCOUNT_ID = import.meta.env.VITE_CLOUDFLARE_ACCOUNT_ID;
     const R2_ACCESS_KEY_ID = import.meta.env.VITE_R2_ACCESS_KEY_ID;
@@ -438,16 +434,15 @@ export const uploadVideoToR2Direct = async (
     }
 
     // Configure AWS SDK for R2
-    AWS.config.update({
+    const s3 = new S3Client({
       endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-      accessKeyId: R2_ACCESS_KEY_ID,
-      secretAccessKey: R2_SECRET_ACCESS_KEY,
-      signatureVersion: 'v4',
+      credentials: {
+        accessKeyId: R2_ACCESS_KEY_ID,
+        secretAccessKey: R2_SECRET_ACCESS_KEY
+      },
       region: 'auto',
-      s3ForcePathStyle: true
+      forcePathStyle: true
     });
-
-    const s3 = new AWS.S3();
 
     // Generate unique filename
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -464,7 +459,7 @@ export const uploadVideoToR2Direct = async (
     };
 
     // Upload with progress tracking
-    const upload = s3.upload(uploadParams);
+    const upload = new Upload({ client: s3, params: uploadParams });
     
     upload.on('httpUploadProgress', (progress: any) => {
       if (onProgress && progress.total) {
@@ -473,7 +468,7 @@ export const uploadVideoToR2Direct = async (
       }
     });
 
-    const result = await upload.promise();
+    const result = await upload.done();
     
     return {
       success: true,
@@ -1327,7 +1322,7 @@ export const generatePDFReport = async (trackingData: any[], metrics: any) => {
       ])
     : [['No data', '0', '0', '0', '0s', '0%']];
 
-  (doc as any).autoTable({
+  autoTable(doc, {
     startY: 30,
     head: [['Vehicle Type', 'Total', 'Compliant', 'Violations', 'Avg RT', 'Compliance']],
     body: detailedStats,
@@ -1356,7 +1351,7 @@ export const generatePDFReport = async (trackingData: any[], metrics: any) => {
     { metric: 'Sample Size', value: totalVehiclesValue.toString(), target: '≥1000', status: totalVehiclesValue >= 1000 ? 'Adequate' : 'Limited' }
   ];
 
-  (doc as any).autoTable({
+  autoTable(doc, {
     startY: 40,
     head: [['KPI', 'Current Value', 'Target', 'Status']],
     body: kpis.map(kpi => [kpi.metric, kpi.value, kpi.target, kpi.status]),

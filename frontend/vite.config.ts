@@ -12,7 +12,6 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     optimizeDeps: {
       exclude: ['lucide-react'],
-      include: ['aws-sdk'],
     },
     resolve: {
       alias: {

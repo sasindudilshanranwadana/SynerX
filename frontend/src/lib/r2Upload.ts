@@ -1,3 +1,4 @@
+import { Upload } from '@aws-sdk/lib-storage';
 import { s3Client, R2_BUCKET_NAME } from './r2Config';
 
 export interface UploadProgress {
@@ -36,7 +37,7 @@ export const uploadVideoToR2 = async (
       queueSize: 4
     };
 
-    const upload = s3Client.upload(uploadParams, uploadOptions);
+    const upload = new Upload({ client: s3Client, params: uploadParams, ...uploadOptions });
 
     if (onProgress) {
       upload.on('httpUploadProgress', (progress) => {
@@ -52,7 +53,7 @@ export const uploadVideoToR2 = async (
       });
     }
 
-    const result = await upload.promise();
+    const result = await upload.done();
 
     const publicUrl = `https://pub-55e2fc15b81c4beb945c66aaa32aa5ea.r2.dev/${uniqueFilename}`;
 
