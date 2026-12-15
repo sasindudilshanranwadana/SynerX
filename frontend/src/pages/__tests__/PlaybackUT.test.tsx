@@ -45,7 +45,7 @@ Object.defineProperty(HTMLMediaElement.prototype, 'play', {
 const { mockFetchFilteredVideos, mockFetchVideoSummary, mockDeleteVideoFromRunPod, MockChart, mockChartDestroy } = vi.hoisted(() => {
     const destroy = vi.fn();
     const register = vi.fn();
-    const Chart = vi.fn(() => ({ destroy }));
+    const Chart = vi.fn(function () { return { destroy }; });
     Chart.register = register;
     return {
         mockFetchFilteredVideos: vi.fn(),
@@ -62,6 +62,10 @@ vi.mock('../../lib/api', () => ({
     fetchVideoSummary: mockFetchVideoSummary,
     deleteVideoFromRunPod: mockDeleteVideoFromRunPod,
     getStreamingVideoUrl: (id: string) => `http://mock.url/video/${id}`,
+}));
+
+vi.mock('../../lib/supabase', () => ({
+    supabase: { auth: { getSession: vi.fn().mockResolvedValue({ data: { session: null } }) } }
 }));
 
 vi.mock('chart.js', () => ({ 

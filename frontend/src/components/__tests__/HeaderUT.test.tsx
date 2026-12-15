@@ -16,7 +16,7 @@ const { mockGetStoredTheme } = vi.hoisted(() => ({
 
 // --- Module Mocks ---
 // Mocking the entire supabase module to control its behavior in tests.
-vi.mock('../lib/supabase', () => ({
+vi.mock('../../lib/supabase', () => ({
   supabase: {
     auth: {
       getUser: mockGetUser,
@@ -25,7 +25,7 @@ vi.mock('../lib/supabase', () => ({
   },
 }));
 
-vi.mock('../lib/theme', () => ({
+vi.mock('../../lib/theme', () => ({
   getStoredTheme: mockGetStoredTheme,
 }));
 
