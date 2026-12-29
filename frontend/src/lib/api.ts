@@ -58,7 +58,7 @@ export const fetchFilteredVideos = async (filters: {
 
 export const fetchVideoSummary = async (videoId: number) => {
   try {
-    const data = await fetchJSON(`/data/summary/by-video/${videoId}`);
+    const data = await fetchJSON(`/data/summary/by-video/${encodeURIComponent(String(videoId))}`);
     return data;
   } catch (error) {
     console.error('Error fetching video summary:', error);
@@ -68,7 +68,7 @@ export const fetchVideoSummary = async (videoId: number) => {
 
 export const deleteVideoFromRunPod = async (videoId: number) => {
   try {
-    const response = await fetchJSON(`/data/videos/${videoId}`, {
+    const response = await fetchJSON(`/data/videos/${encodeURIComponent(String(videoId))}`, {
       method: 'DELETE',
     });
     return response;
@@ -79,11 +79,11 @@ export const deleteVideoFromRunPod = async (videoId: number) => {
 };
 
 export const getStreamingVideoUrl = (videoId: number): string => {
-  return `${RUNPOD_API_BASE}/data/video/${videoId}`;
+  return `${RUNPOD_API_BASE}/data/video/${encodeURIComponent(String(videoId))}`;
 };
 
 export const getSignedStreamingUrl = async (videoId: number, expiresInSeconds: number = 300): Promise<string> => {
-  const data = await fetchJSON(`/data/video/${videoId}/signed?expires_in=${expiresInSeconds}`);
+  const data = await fetchJSON(`/data/video/${encodeURIComponent(String(videoId))}/signed?expires_in=${encodeURIComponent(String(expiresInSeconds))}`);
   if (data.status !== 'success' || !data.url) throw new Error('Failed to get signed URL');
   return data.url as string;
 };
@@ -233,10 +233,67 @@ const retryWithBackoff = async <T>(
   throw lastError;
 };
 
+// Confine API requests to the configured backend origin and base path
+export const resolveApiUrl = (url: string, apiBase: string = RUNPOD_API_BASE): string => {
+  if (typeof url !== 'string' || !url.trim() || /[\u0000-\u001f\u007f\\]/.test(url)) {
+    throw new Error('Invalid API URL');
+  }
+
+  const trimmedBase = apiBase.replace(/\/+$/, '');
+  const isRelativeBase = trimmedBase.startsWith('/');
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null'
+      ? window.location.origin
+      : 'http://localhost';
+
+  const baseUrl = new URL(isRelativeBase ? `${origin}${trimmedBase}` : trimmedBase);
+  if (baseUrl.protocol !== 'http:' && baseUrl.protocol !== 'https:') {
+    throw new Error('Unsupported API base protocol');
+  }
+  const basePath = baseUrl.pathname.replace(/\/+$/, '');
+
+  const isAbsolute = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url);
+  if (!isAbsolute && url.startsWith('//')) {
+    throw new Error('Protocol-relative API URL is not allowed');
+  }
+
+  const rawPath = (isAbsolute ? url.replace(/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^/?#]*/, '') : url).split(/[?#]/, 1)[0];
+  if (
+    rawPath.split('/').some((seg) => {
+      try {
+        const decoded = decodeURIComponent(seg);
+        return decoded === '..' || decoded.includes('/') || decoded.includes('\\');
+      } catch {
+        return true;
+      }
+    })
+  ) {
+    throw new Error('Path traversal is not allowed in API URL');
+  }
+
+  const resolved = isAbsolute
+    ? new URL(url)
+    : new URL(`${basePath}/${url.replace(/^\/+/, '')}`, baseUrl.origin);
+
+  const withinBasePath = !basePath || resolved.pathname === basePath || resolved.pathname.startsWith(`${basePath}/`);
+  if (
+    resolved.protocol !== baseUrl.protocol ||
+    resolved.origin !== baseUrl.origin ||
+    resolved.username ||
+    resolved.password ||
+    !withinBasePath
+  ) {
+    throw new Error('API URL must stay within the configured API base');
+  }
+
+  const suffix = `${resolved.pathname}${resolved.search}`;
+  return isRelativeBase ? suffix : `${baseUrl.origin}${suffix}`;
+};
+
 // Robust JSON fetch helper with automatic RunPod URL resolution, Supabase JWT, and cold start retry
 export const fetchJSON = async (url: string, options?: RequestInit, enableRetry: boolean = true) => {
-  // If URL is relative, prepend RUNPOD_API_BASE (which is /api in dev, full URL in prod)
-  const fullUrl = url.startsWith('http') ? url : `${RUNPOD_API_BASE}${url.startsWith('/') ? url : '/' + url}`;
+  // Confine URL strictly to relative API routes under RUNPOD_API_BASE (dev /api or configured backend origin)
+  const fullUrl = resolveApiUrl(url, RUNPOD_API_BASE);
 
   const fetchFn = async () => {
     // Build headers via Headers to avoid type issues
@@ -311,7 +368,7 @@ export const fetchJSON = async (url: string, options?: RequestInit, enableRetry:
 
 // Check if response is ok first
 const fetchJSONAlternative = async (url: string, options?: RequestInit) => {
-  const fullUrl = url.startsWith('http') ? url : `${RUNPOD_API_BASE}${url.startsWith('/') ? url : '/' + url}`;
+  const fullUrl = resolveApiUrl(url, RUNPOD_API_BASE);
 
   // Build headers via Headers
   const headers = new Headers(options?.headers as any);
@@ -607,7 +664,10 @@ export const shutdownAllRunPodJobs = async (): Promise<{ success: boolean; messa
 
 export const shutdownSpecificRunPodJob = async (jobId: string): Promise<void> => {
   try {
-    const response = await fetchJSON(`/jobs/shutdown/${jobId}`, { method: 'POST' });
+    if (!/^[A-Za-z0-9_-]+$/.test(jobId)) {
+      throw new Error('Invalid job ID');
+    }
+    const response = await fetchJSON(`/jobs/shutdown/${encodeURIComponent(jobId)}`, { method: 'POST' });
     if (response.status === 'not_found') {
       throw new Error(`Job ${jobId} not found`);
     }

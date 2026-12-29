@@ -47,7 +47,7 @@ def init_analysis_router():
             print(f"[ERROR] Correlation analysis failed: {e}")
             return {
                 "status": "error",
-                "error": str(e),
+                "error": "Analysis request failed.",
                 "analysis": {}
             }
 
@@ -91,7 +91,7 @@ def init_analysis_router():
             print(f"[ERROR] Weather impact analysis failed: {e}")
             return {
                 "status": "error",
-                "error": str(e),
+                "error": "Analysis request failed.",
                 "weather_impact": {}
             }
 
@@ -147,7 +147,7 @@ def init_analysis_router():
             print(f"[ERROR] Complete analysis failed: {e}")
             return {
                 "status": "error",
-                "error": str(e),
+                "error": "Analysis request failed.",
                 "complete_analysis": {}
             }
 

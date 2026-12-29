@@ -26,7 +26,7 @@ def init_status_router(shutdown_manager, get_processing_time):
                 "processing_time": processing_time
             }
         except Exception as e:
-            return {"status": "error", "error": str(e)}
+            return {"status": "error", "error": "Status request failed."}
 
     @router.get("/stream")
     async def get_stream_status():
@@ -47,6 +47,6 @@ def init_status_router(shutdown_manager, get_processing_time):
                 "status": "active" if video_streamer.streaming_active else "inactive"
             }
         except Exception as e:
-            return {"status": "error", "error": str(e)}
+            return {"status": "error", "error": "Status request failed."}
 
     return router
