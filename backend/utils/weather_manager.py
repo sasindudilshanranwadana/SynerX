@@ -30,10 +30,10 @@ class WeatherManager:
         
         # Debug: Check if API key is loaded
         if self.api_key:
-            print(f"[INFO] Weather API key loaded: {self.api_key[:8]}...")
+            print("[INFO] Weather API key loaded")
         else:
             print("[WARNING] No weather API key found in environment variables")
-            print(f"[DEBUG] Available env vars: {[k for k in os.environ.keys() if 'WEATHER' in k.upper()]}")
+            print("[DEBUG] Weather configuration is unavailable")
         
     def get_current_weather(self, lat: float, lon: float) -> Optional[WeatherData]:
         """
@@ -66,7 +66,7 @@ class WeatherManager:
             return self._parse_weather_data(data)
             
         except Exception as e:
-            print(f"[ERROR] Failed to fetch weather data: {e}")
+            print("[ERROR] Failed to fetch weather data")
             return self._get_default_weather()
     
     def _parse_weather_data(self, data: Dict) -> WeatherData:

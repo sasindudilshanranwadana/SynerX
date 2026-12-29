@@ -43,7 +43,7 @@ def init_data_router():
             print(f"[ERROR] Failed to fetch tracking data: {e}")
             return {
                 "status": "error",
-                "error": str(e),
+                "error": "Data request failed.",
                 "data": []
             }
 
@@ -77,7 +77,7 @@ def init_data_router():
             print(f"[ERROR] Failed to fetch vehicle counts: {e}")
             return {
                 "status": "error",
-                "error": str(e),
+                "error": "Data request failed.",
                 "data": []
             }
 
@@ -160,7 +160,7 @@ def init_data_router():
             print(f"[ERROR] Failed to fetch filtered tracking data: {e}")
             return {
                 "status": "error",
-                "error": str(e),
+                "error": "Data request failed.",
                 "data": []
             }
 
@@ -229,7 +229,7 @@ def init_data_router():
             print(f"[ERROR] Failed to fetch filtered vehicle counts: {e}")
             return {
                 "status": "error",
-                "error": str(e),
+                "error": "Data request failed.",
                 "data": []
             }
 
@@ -270,7 +270,7 @@ def init_data_router():
             }
         except Exception as e:
             print(f"[ERROR] Failed to get summary for video {video_id}: {e}")
-            return {"status": "error", "error": str(e), "video_id": video_id}
+            return {"status": "error", "error": "Data request failed.", "video_id": video_id}
 
 
     @router.get("/videos/filter")
@@ -359,7 +359,7 @@ def init_data_router():
             return JSONResponse(content=payload, headers=headers)
         except Exception as e:
             print(f"[ERROR] Failed to filter videos: {e}")
-            return {"status": "error", "error": str(e), "data": []}
+            return {"status": "error", "error": "Data request failed.", "data": []}
     @router.delete("/videos/{video_id}")
     async def delete_video(video_id: int):
         """
@@ -371,7 +371,7 @@ def init_data_router():
                 return {"status": "success", "deleted": video_id}
             return {"status": "error", "error": "Failed to delete video"}
         except Exception as e:
-            return {"status": "error", "error": str(e)}
+            return {"status": "error", "error": "Data request failed."}
 
     @router.get("/video/{video_id}")
     async def stream_video(video_id: str, request: Request):
@@ -445,10 +445,10 @@ def init_data_router():
                 return StreamingResponse(generate(), media_type=media_type, headers=headers, status_code=status_code)
                 
             except Exception as e:
-                raise HTTPException(status_code=500, detail=f"Error streaming video: {str(e)}")
+                raise HTTPException(status_code=500, detail="Unable to stream video.")
             
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f"Error getting video: {str(e)}")
+            raise HTTPException(status_code=500, detail="Unable to get video.")
 
     @router.get("/video/{video_id}/signed")
     async def get_signed_video_url(video_id: str, expires_in: int = 300):
@@ -473,6 +473,6 @@ def init_data_router():
         except HTTPException:
             raise
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f"Error generating signed URL: {str(e)}")
+            raise HTTPException(status_code=500, detail="Unable to generate signed URL.")
 
     return router

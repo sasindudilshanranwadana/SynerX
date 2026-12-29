@@ -94,7 +94,7 @@ def init_storage_router():
             print(f"[ERROR] Failed to get R2 storage info: {e}")
             return {
                 "status": "error",
-                "error": str(e),
+                "error": "Storage request failed.",
                 "data": {
                     "total": 0,
                     "used": 0,
@@ -168,7 +168,7 @@ def init_storage_router():
             print(f"[ERROR] Failed to get R2 video files: {e}")
             return {
                 "status": "error",
-                "error": str(e),
+                "error": "Storage request failed.",
                 "data": []
             }
 
@@ -197,8 +197,8 @@ def init_storage_router():
                     else:
                         failed_deletions.append(f"Failed to delete {video_id}")
                 except Exception as e:
-                    failed_deletions.append(f"Failed to delete {video_id}: {str(e)}")
-                    print(f"[DELETE] ❌ Exception deleting {video_id}: {str(e)}")
+                    failed_deletions.append(f"Failed to delete {video_id}")
+                    print("[DELETE] ❌ Exception deleting a video object")
             
             return {
                 "status": "success",
@@ -211,7 +211,7 @@ def init_storage_router():
             print(f"[ERROR] Failed to delete R2 video files: {e}")
             return {
                 "status": "error",
-                "error": str(e)
+                "error": "Storage request failed."
             }
 
     @router.post("/cleanup")
@@ -262,7 +262,7 @@ def init_storage_router():
             print(f"[ERROR] Failed to cleanup R2 temp files: {e}")
             return {
                 "status": "error",
-                "error": str(e)
+                "error": "Storage request failed."
             }
 
     @router.get("/analytics")
@@ -319,7 +319,7 @@ def init_storage_router():
             print(f"[ERROR] Failed to get R2 storage analytics: {e}")
             return {
                 "status": "error",
-                "error": str(e)
+                "error": "Storage request failed."
             }
 
     @router.get("/video/{filename}")
@@ -390,7 +390,7 @@ def init_storage_router():
             )
             return {"status": "success", "url": url, "expires_in": max(60, min(3600, int(expires_in)))}
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f"Error generating signed URL: {str(e)}")
+            raise HTTPException(status_code=500, detail="Unable to generate signed URL.")
 
     @router.get("/video/{filename}/download")
     async def download_video(filename: str):

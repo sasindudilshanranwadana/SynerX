@@ -244,8 +244,8 @@ def process_single_job(job_data):
             print(f"[QUEUE] ❌ Could not create video record for job {job_id}: {e}")
             with job_lock:
                 background_jobs[job_id]["status"] = "failed"
-                background_jobs[job_id]["message"] = f"DB init failed: {str(e)}"
-                background_jobs[job_id]["error"] = str(e)
+                background_jobs[job_id]["message"] = "DB init failed. Check server logs for details."
+                background_jobs[job_id]["error"] = "Processing failed."
             return
         
         with job_lock:
@@ -526,15 +526,12 @@ def process_single_job(job_data):
         
     except Exception as e:
         processing_time = time.time() - start_time
-        import traceback
-        print(f"[QUEUE] ❌ Job {job_id} failed: {e}")
-        print(f"[QUEUE] 🔍 FULL TRACEBACK:")
-        traceback.print_exc()
+        print(f"[QUEUE] ❌ Job {job_id} failed")
         
         with job_lock:
             background_jobs[job_id]["status"] = "failed"
-            background_jobs[job_id]["message"] = f"Processing failed: {str(e)}"
-            background_jobs[job_id]["error"] = str(e)
+            background_jobs[job_id]["message"] = "Processing failed. Check server logs for details."
+            background_jobs[job_id]["error"] = "Processing failed."
             background_jobs[job_id]["end_time"] = time.time()
         
         # Update video status in database with error details
@@ -542,8 +539,8 @@ def process_single_job(job_data):
             supabase_manager.update_video_status_preserve_timing(
                 video_id, 
                 "failed",
-                message=f"Processing failed: {str(e)}",
-                error=str(e)
+                message="Processing failed.",
+                error="Processing failed."
             )
     
     finally:
@@ -845,7 +842,7 @@ async def health_check():
     except Exception as e:
         return {
             "status": "unhealthy",
-            "error": str(e),
+            "error": "Health check failed",
             "message": "Health check failed"
         }
 
